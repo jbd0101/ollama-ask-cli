@@ -4,6 +4,8 @@ import argparse
 import fileinput
 import requests
 import os
+import select
+
 
 def send_request(prompt, model, url, token, system, isChat=False) -> str:
     endpoint = ""
@@ -132,14 +134,9 @@ def main():
     # Collect piped input
     piped_input = []
     try:
-        # Check if there's piped input
-        if not sys.stdin.isatty():
-            # Read all lines from stdin
+        if not sys.stdin.isatty() and select.select([sys.stdin], [], [], 0.1)[0] != []:
             piped_input = [line.rstrip('\n') for line in sys.stdin]
-        else:
-            # No piped input, use command line arguments
-            if args.args:
-                piped_input = args.args
+
     except Exception as e:
         print(f"Error reading input: {e}", file=sys.stderr)
         sys.exit(1)
